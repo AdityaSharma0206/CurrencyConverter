@@ -5,120 +5,168 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import org.json.simple.JSONObject;
-import org.json.simple.parser.JSONParser;
+import java.util.HashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class CurrencyConverter extends JFrame {
     private JComboBox<String> sourceCurrencyComboBox;
     private JComboBox<String> targetCurrencyComboBox;
     private JTextField amountField;
-    private JLabel resultLabel;
-    private final String apiKey = "YOUR_API_KEY"; // Replace "YOUR_API_KEY" with your actual API key
+    private JTextArea resultArea;
+    private JButton convertButton;
+    private final HashMap<String, String> currencySymbols;
 
     public CurrencyConverter() {
-        setTitle("Currency Converter");
+        setTitle("💱 Currency Converter");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new GridBagLayout());
+        getContentPane().setBackground(new Color(240, 248, 255));
+
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = new Insets(8, 8, 8, 8);
 
-        // Create source currency dropdown
-        String[] currencies = {"AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD", "AWG", "AZN", "BAM", "BBD", "BDT", "BGN", "BHD", "BIF", "BMD", "BND", "BOB", "BRL", "BSD", "BTN", "BWP", "BYN", "BZD", "CAD", "CDF", "CHF", "CLP", "CNY", "COP", "CRC", "CUP", "CVE", "CZK", "DJF", "DKK", "DOP", "DZD", "EGP", "ERN", "ETB", "EUR", "FJD", "FKP", "FOK", "GBP", "GEL", "GGP", "GHS", "GIP", "GMD", "GNF", "GTQ", "GYD", "HKD", "HNL", "HRK", "HTG", "HUF", "IDR", "ILS", "IMP", "INR", "IQD", "IRR", "ISK", "JEP", "JMD", "JOD", "JPY", "KES", "KGS", "KHR", "KID", "KMF", "KRW", "KWD", "KYD", "KZT", "LAK", "LBP", "LKR", "LRD", "LSL", "LYD", "MAD", "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MRU", "MUR", "MVR", "MWK", "MXN", "MYR", "MZN", "NAD", "NGN", "NIO", "NOK", "NPR", "NZD", "OMR", "PAB", "PEN", "PGK", "PHP", "PKR", "PLN", "PYG", "QAR", "RON", "RSD", "RUB", "RWF", "SAR", "SBD", "SCR", "SDG", "SEK", "SGD", "SHP", "SLE", "SOS", "SRD", "SSP", "STN", "SYP", "SZL", "THB", "TJS", "TMT", "TND", "TOP", "TRY", "TTD", "TVD", "TWD", "TZS", "UAH", "UGX", "USD", "UYU", "UZS", "VES", "VND", "VUV", "WST", "XAF", "XCD", "XDR", "XOF", "XPF", "YER", "ZAR", "ZMW", "ZWL"};
+        // Currency list
+        String[] currencies = {"USD", "INR", "EUR", "GBP", "JPY", "AUD", "CAD", "CNY", "SAR", "NZD"};
         sourceCurrencyComboBox = new JComboBox<>(currencies);
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        add(new JLabel("Source Currency:"), gbc);
+        targetCurrencyComboBox = new JComboBox<>(currencies);
+
+        // Currency symbols
+        currencySymbols = new HashMap<>();
+        currencySymbols.put("USD", "$");
+        currencySymbols.put("INR", "₹");
+        currencySymbols.put("EUR", "€");
+        currencySymbols.put("GBP", "£");
+        currencySymbols.put("JPY", "¥");
+        currencySymbols.put("AUD", "A$");
+        currencySymbols.put("CAD", "C$");
+        currencySymbols.put("CNY", "¥");
+        currencySymbols.put("SAR", "﷼");
+        currencySymbols.put("NZD", "NZ$");
+
+        gbc.gridx = 0; gbc.gridy = 0;
+        add(new JLabel("From:"), gbc);
         gbc.gridx = 1;
-        gbc.gridy = 0;
         add(sourceCurrencyComboBox, gbc);
 
-        // Create target currency dropdown
-        targetCurrencyComboBox = new JComboBox<>(currencies);
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-        add(new JLabel("Target Currency:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 1;
+        add(new JLabel("To:"), gbc);
         gbc.gridx = 1;
-        gbc.gridy = 1;
         add(targetCurrencyComboBox, gbc);
 
-        // Create amount field
-        amountField = new JTextField();
-        gbc.gridx = 0;
-        gbc.gridy = 2;
+        gbc.gridx = 0; gbc.gridy = 2;
         add(new JLabel("Amount:"), gbc);
         gbc.gridx = 1;
-        gbc.gridy = 2;
+        amountField = new JTextField();
         add(amountField, gbc);
 
-        // Create button to perform conversion
-        JButton convertButton = new JButton("Convert");
-        convertButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                convertCurrency();
-            }
-        });
-        gbc.gridx = 0;
-        gbc.gridy = 3;
-        gbc.gridwidth = 2;
+        convertButton = new JButton("Convert 💰");
+        convertButton.setBackground(new Color(70, 130, 180));
+        convertButton.setForeground(Color.WHITE);
+        convertButton.setFont(new Font("Arial", Font.BOLD, 14));
+        convertButton.addActionListener(e -> startConversion());
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
         add(convertButton, gbc);
 
-        // Create label to display result
-        resultLabel = new JLabel();
-        gbc.gridx = 0;
-        gbc.gridy = 4;
-        gbc.gridwidth = 2;
-        add(new JLabel("Result:"), gbc);
-        gbc.gridx = 0;
-        gbc.gridy = 5;
-        gbc.gridwidth = 2;
-        add(resultLabel, gbc);
+        gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 2;
+        resultArea = new JTextArea(4, 30);
+        resultArea.setEditable(false);
+        resultArea.setFont(new Font("Arial", Font.BOLD, 14));
+        resultArea.setBackground(new Color(255, 255, 240));
+        resultArea.setLineWrap(true);
+        resultArea.setWrapStyleWord(true);
+        add(new JScrollPane(resultArea), gbc);
 
-        pack();
+        setSize(460, 320);
+        setLocationRelativeTo(null);
         setVisible(true);
     }
 
-    private void convertCurrency() {
-        String sourceCurrency = (String) sourceCurrencyComboBox.getSelectedItem();
-        String targetCurrency = (String) targetCurrencyComboBox.getSelectedItem();
-        double amount = Double.parseDouble(amountField.getText());
+    private void startConversion() {
+        String amountText = amountField.getText().trim();
+        if (amountText.isEmpty()) {
+            resultArea.setText("Please enter an amount.");
+            return;
+        }
 
+        double amount;
         try {
-            String urlString = "https://api.exchangerate-api.com/v4/latest/" + sourceCurrency;
-            URL url = new URL(urlString);
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("Authorization", apiKey); // Add your API key as a request header
-            int responseCode = connection.getResponseCode();
-            if (responseCode == HttpURLConnection.HTTP_OK) {
-                BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-                String inputLine;
-                StringBuffer response = new StringBuffer();
-                while ((inputLine = in.readLine()) != null) {
-                    response.append(inputLine);
-                }
-                in.close();
+            amount = Double.parseDouble(amountText);
+        } catch (NumberFormatException ex) {
+            resultArea.setText("Invalid amount. Enter a numeric value.");
+            return;
+        }
 
-                JSONParser parser = new JSONParser();
-                JSONObject jsonResponse = (JSONObject) parser.parse(response.toString());
-                JSONObject rates = (JSONObject) jsonResponse.get("rates");
-                double rate = (double) rates.get(targetCurrency);
-                double result = amount * rate;
-                resultLabel.setText(String.format("%.2f %s = %.2f %s", amount, sourceCurrency, result, targetCurrency));
-            } else {
-                resultLabel.setText("Error: HTTP " + responseCode);
+        String from = (String) sourceCurrencyComboBox.getSelectedItem();
+        String to = (String) targetCurrencyComboBox.getSelectedItem();
+        if (from.equals(to)) {
+            resultArea.setText(String.format("%.2f %s%s = %.2f %s%s (same currency)",
+                    amount, currencySymbols.get(from), from, amount, currencySymbols.get(to), to));
+            return;
+        }
+
+        resultArea.setText("Fetching latest rates for " + from + " → " + to + " ...");
+        convertButton.setEnabled(false);
+
+        new Thread(() -> {
+            try {
+                double rate = fetchRate(from, to);
+                if (rate <= 0) {
+                    SwingUtilities.invokeLater(() -> {
+                        resultArea.setText("Could not retrieve valid rate.");
+                        convertButton.setEnabled(true);
+                    });
+                    return;
+                }
+
+                double converted = amount * rate;
+                SwingUtilities.invokeLater(() -> {
+                    resultArea.setText(String.format(
+                            "%.2f %s%s = %.2f %s%s\n(Exchange Rate: %.4f)",
+                            amount, currencySymbols.get(from), from,
+                            converted, currencySymbols.get(to), to, rate));
+                    convertButton.setEnabled(true);
+                });
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> {
+                    resultArea.setText("Error: " + ex.getMessage() +
+                            "\nPlease check your internet connection or try again later.");
+                    convertButton.setEnabled(true);
+                });
             }
-        } catch (Exception e) {
-            e.printStackTrace();
-            resultLabel.setText("Error: " + e.getMessage());
+        }).start();
+    }
+
+    // ✅ Fetches the exchange rate using Frankfurter API (no key required)
+    private double fetchRate(String base, String target) throws Exception {
+        String api = "https://api.frankfurter.app/latest?from=" + base + "&to=" + target;
+        URL url = new URL(api);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("GET");
+        conn.setConnectTimeout(8000);
+        conn.setReadTimeout(10000);
+
+        int code = conn.getResponseCode();
+        if (code != 200) throw new Exception("HTTP error " + code);
+
+        BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = in.readLine()) != null) sb.append(line);
+        in.close();
+
+        String json = sb.toString();
+        Pattern p = Pattern.compile("\"" + target + "\"\\s*:\\s*([0-9]+\\.?[0-9]*)");
+        Matcher m = p.matcher(json);
+        if (m.find()) {
+            return Double.parseDouble(m.group(1));
+        } else {
+            throw new Exception("Rate not found in response: " + json);
         }
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() {
-                new CurrencyConverter();
-            }
-        });
+        SwingUtilities.invokeLater(CurrencyConverter::new);
     }
 }
